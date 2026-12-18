@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proiezioni Ortogonali: metodo del Piano ausiliario</title>
+<meta name="claude:search" content="Applicazione 3D interattiva di geometria descrittiva per il liceo scientifico: un prisma retto a base esagonale ruota di 45° attorno a uno spigolo, viene proiettato su un piano ausiliario, ribaltato e proiettato su PO, PV e PL, poi i piani si aprono in un foglio 2D. Font Lexend, adatto a studenti con DSA. Simile a un simulatore di proiezioni ortogonali.">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{--bg:rgba(255,255,255,.95);--fg:#111827;--bd:#cbd5e1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:rgba(30,41,59,.96);--fg:#f1f5f9;--bd:#475569}}
+:root[data-theme="dark"]{--bg:rgba(30,41,59,.96);--fg:#f1f5f9;--bd:#475569}
+html,body{height:100%;margin:0;overflow:hidden;background:#fff;font-family:'Lexend',system-ui,sans-serif}
+#cv{position:fixed;inset:0;height:100vh}
+.pn{position:fixed;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.5;z-index:5}
+.b{border:1px solid var(--bd);border-radius:8px;padding:4px 9px;font:inherit;font-size:13px;cursor:pointer;background:transparent;color:inherit}
+.b.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.lb{position:fixed;left:0;top:0;font:600 13px Lexend,sans-serif;pointer-events:none;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;z-index:3}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style></head>
+<body>
+<div id="cv"></div><div id="lbs"></div>
+
+<div class="pn" style="top:calc(8px + env(safe-area-inset-top,0px));left:8px;width:min(92vw,370px)">
+ <div class="flex items-start justify-between gap-2"><div id="tt"><b style="font-size:15px">Proiezioni Ortogonali: metodo del Piano ausiliario</b><div style="font-size:12px;opacity:.8">Prof. Giacomo CAMPOLI</div><div style="font-size:12px;margin-top:2px">▶ <a href="https://youtu.be/kx6F4aidpEI" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;font-weight:600">Video procedimento grafico - parte 1</a><br>▶ <a href="https://www.youtube.com/watch?v=BocZqqnYFFk" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;font-weight:600">Video procedimento grafico - parte 2</a></div></div><button id="hx" class="b" aria-label="Chiudi o riapri intestazione">✕</button></div>
+ <div id="hb" class="mt-2 flex items-center gap-2"><button id="pp" class="b">▶</button><input id="sl" type="range" min="0" max="100" step="0.1" value="0" class="flex-1"><span id="pc" style="min-width:38px;text-align:right">0%</span></div>
+</div>
+
+<div class="pn" style="top:calc(8px + env(safe-area-inset-top,0px));right:8px;width:min(92vw,330px)">
+ <div id="sb" class="flex flex-wrap gap-1"></div>
+ <div class="flex flex-wrap items-center gap-1 mt-1" style="font-size:12px"><span>Passo 4:</span><span id="ss" class="flex flex-wrap gap-1"></span></div>
+ <details open class="mt-2"><summary style="cursor:pointer;font-weight:600">Guida</summary>
+  <div class="flex flex-wrap items-center gap-1 mt-1" id="tts"><button class="b" id="vo" title="Legge ad alta voce la spiegazione della fase corrente">🔊 Leggi ad alta voce</button><select id="vv" class="b" aria-label="Velocità di lettura"><option value="0.85">Lenta</option><option value="0.95" selected>Normale</option><option value="1.1">Veloce</option></select><select id="vs" class="b" aria-label="Voce" style="max-width:100%"></select></div>
+  <div id="tx" class="mt-1"></div>
+  <div id="vr" class="mt-2 p-2 rounded" style="border:1px dashed var(--bd);font-size:12px;display:none"><b>Regola di visibilità.</b> Una faccia è visibile se la sua normale esterna punta verso l'osservatore del piano. Spigolo di almeno una faccia visibile: linea continua; spigolo solo di facce nascoste: tratteggio.</div>
+  <div class="mt-2" style="font-size:12px"><div><span class="sw" style="background:#f97316"></span>Cerniera AB / t₁α</div><div><span class="sw" style="background:#facc15"></span>Piano α</div><div><span class="sw" style="background:#16a34a"></span>Ribaltamento su α</div><div><span class="sw" style="background:#2563eb"></span>Prisma e facce visibili</div></div>
+  <div class="mt-2" style="font-size:12px"><b>Video di approfondimento</b><div>▶ <a href="https://youtu.be/kx6F4aidpEI" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;font-weight:600">Video procedimento grafico - parte 1</a></div><div>▶ <a href="https://www.youtube.com/watch?v=BocZqqnYFFk" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;font-weight:600">Video procedimento grafico - parte 2</a></div></div>
+ </details>
+</div>
+
+<button id="tg" class="pn b" aria-label="Riapri la barra degli strumenti" style="bottom:calc(8px + env(safe-area-inset-bottom,0px));right:8px;display:none;background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:8px 14px;font-size:18px;z-index:9">⚙ Strumenti</button>
+<div id="tb" class="pn" style="bottom:calc(8px + env(safe-area-inset-bottom,0px));right:8px;width:min(92vw,330px)">
+ <div class="flex justify-between items-center mb-1"><b>Strumenti</b><button id="tx2" class="b">✕</button></div>
+ <div class="flex flex-wrap gap-1 mb-1"><button class="b on" id="mR">Ruota</button><button class="b" id="mP">Trascina</button><button class="b" id="pA" title="Proiezione parallela (assonometria): i lati paralleli restano paralleli">Assonometria</button></div>
+ <div class="flex items-center gap-1 mb-1"><span>Zoom</span><button class="b" id="zO" aria-label="Zoom indietro" style="min-width:36px;font-size:16px">−</button><button class="b" id="zI" aria-label="Zoom avanti" style="min-width:36px;font-size:16px">+</button></div>
+ <div id="pr" class="flex flex-wrap gap-1 mb-1"></div>
+ <div class="flex flex-wrap items-center gap-1 mb-1"><span>Viste</span><button class="b on" id="vO">PO</button><button class="b on" id="vV">PV</button><button class="b on" id="vL">PL</button><button class="b on" id="vP">Prisma 3D</button></div>
+ <div class="flex flex-wrap gap-1"><button class="b on" id="kR">Raggi</button><button class="b on" id="kC">Costruzione</button><button class="b on" id="kL">Lettere</button></div>
+</div>
+
+<script>
+const T=THREE,$=id=>document.getElementById(id),V=(x,y,z)=>new T.Vector3(x,y,z);
+const cl=x=>Math.max(0,Math.min(1,x)),ez=x=>x*x*(3-2*x);
+let p=0,tgt=null,dirty=true,showR=true,showC=true,showL=true,fl=null;
+const sc=new T.Scene();sc.background=new T.Color(0xffffff);
+const cam=new T.PerspectiveCamera(40,1,.1,300),rd=new T.WebGLRenderer({antialias:true});
+rd.setPixelRatio(Math.min(devicePixelRatio,2));$('cv').appendChild(rd.domElement);
+const ct=new T.OrbitControls(cam,rd.domElement);ct.screenSpacePanning=true;ct.enableDamping=true;
+cam.position.set(-15,11,21);ct.target.set(-4,2.5,3);
+const oc=new T.OrthographicCamera(-1,1,1,-1,-300,300);let ortho=false;
+function rs(){rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+
+/* ---------- helpers ---------- */
+const lm={};
+const mat=(c,d)=>{const k=c+'-'+d;return lm[k]||(lm[k]=d?new T.LineDashedMaterial({color:c,dashSize:.13,gapSize:.1}):new T.LineBasicMaterial({color:c}))};
+function ln(g,ps,c,d){const o=new T.Line(new T.BufferGeometry().setFromPoints(ps),mat(c,d));if(d)o.computeLineDistances();g.add(o)}
+const sg=(g,a,b,k,c,d)=>{if(k>0)ln(g,[a,a.clone().lerp(b,k)],c,d)};
+function fan(g,ps,col,op){const geo=new T.BufferGeometry().setFromPoints(ps),ix=[];for(let i=1;i<ps.length-1;i++)ix.push(0,i,i+1);geo.setIndex(ix);g.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:col,side:2,transparent:true,opacity:op,depthWrite:false})))}
+function quad(g,ps,col,op,dw=true){const geo=new T.BufferGeometry().setFromPoints(ps);geo.setIndex([0,1,2,0,2,3]);const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:col,side:2,transparent:op<1,opacity:op,depthWrite:dw,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));g.add(m);return m}
+function grid(g,o,a,b,na,nb){const ps=[];for(let i=0;i<=na;i++){const s=o.clone().addScaledVector(a,i/na);ps.push(s,s.clone().add(b))}for(let j=0;j<=nb;j++){const s=o.clone().addScaledVector(b,j/nb);ps.push(s,s.clone().add(a))}g.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(ps),new T.LineBasicMaterial({color:0xcfd6e0})))}
+function clr(g){for(const c of [...g.children]){g.remove(c);c.geometry&&c.geometry.dispose()}}
+const labs=[];
+function lab(par,txt,col,s=0,e=100,k=false){const el=document.createElement('div');el.className='lb';el.textContent=txt;el.style.color=col;$('lbs').appendChild(el);const o=new T.Object3D();par.add(o);labs.push({o,el,s,e,k});return o}
+
+/* ---------- geometria ---------- */
+const L=1.15,Hh=2.95,XL=-10,HA=3.6,TM=1.9,BL='#1e3a8a';
+const U=V(-.866,0,.5),N=V(.5,0,.866),Y=V(0,1,0),A0=V(-1.9,0,3.7),Q0=A0.clone().addScaledVector(U,2.1);
+const T2=-Q0.z/N.z,F0=Q0.clone().addScaledVector(N,T2);
+const qf=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(N,Y,U));
+const poG=new T.Group(),plG=new T.Group(),pvG=new T.Group();sc.add(poG,plG,pvG);
+quad(pvG,[V(XL,0,0),V(0,0,0),V(0,9,0),V(XL,9,0)],0xffffff,1);grid(pvG,V(XL,0,0),V(-XL,0,0),V(0,9,0),10,9);
+quad(poG,[V(XL,0,0),V(0,0,0),V(0,0,9),V(XL,0,9)],0xffffff,1);grid(poG,V(XL,0,0),V(-XL,0,0),V(0,0,9),10,9);
+quad(plG,[V(0,0,0),V(0,0,9),V(0,9,9),V(0,9,0)],0xffffff,1);grid(plG,V(0,0,0),V(0,0,9),V(0,9,0),9,9);
+ln(sc,[V(XL,0,.02),V(0,0,.02)],0x111827);ln(sc,[V(0,0,.02),V(0,9,.02)],0x111827);
+lab(pvG,'PV','#111827',0,100,1).position.set(-9.4,8.4,0);
+lab(poG,'PO','#111827',0,100,1).position.set(-9.4,0,8.3);
+lab(plG,'PL','#111827',0,100,1).position.set(0,8.4,8.3);
+lab(sc,'LT','#111827',0,100,1).position.set(-9.4,.4,0);
+
+const HX=[[0,0],[1,0],[1.5,.866],[1,1.732],[0,1.732],[-.5,.866]].map(([s,d])=>[s*L,d*L]);
+const loc=[...HX.map(([s,d])=>V(d,0,s)),...HX.map(([s,d])=>V(d,Hh,s))];
+const G=HX.map(([s,d])=>A0.clone().addScaledVector(U,s).addScaledVector(N,d));
+const FC=[[0,1,2,3,4,5],[6,7,8,9,10,11],...[0,1,2,3,4,5].map(i=>[i,(i+1)%6,6+(i+1)%6,6+i])];
+const EG=[];for(let i=0;i<6;i++)EG.push([i,(i+1)%6],[6+i,6+(i+1)%6],[i,6+i]);
+const EF=EG.map(([a,b])=>FC.map((f,k)=>f.includes(a)&&f.includes(b)?k:-1).filter(k=>k>=0));
+const NM=['A','B','C','D','E','F'];
+/* sagoma fantasma con assi di simmetria */
+ln(poG,[...G,G[0]].map(v=>v.clone().setY(.01)),0x64748b,1);
+for(let i=0;i<3;i++)ln(poG,[G[i].clone().setY(.01),G[i+3].clone().setY(.01)],0x94a3b8,1);
+for(let i=0;i<6;i++){const m=G[i].clone().add(G[(i+1)%6]).multiplyScalar(.5).setY(.01),c=G[0].clone().add(G[3]).multiplyScalar(.5).setY(.01);ln(poG,[m,c],0xcbd5e1,1)}
+for(let i=2;i<6;i++)lab(poG,NM[i],'#64748b',2,100).position.copy(G[i]);
+/* angolo di 150° tra AB e la direzione della LT */
+{const r=.8,ar=[];for(let j=0;j<=24;j++){const a=j/24*5*Math.PI/6;ar.push(V(A0.x+r*Math.cos(a),.015,A0.z+r*Math.sin(a)))}
+ ln(poG,ar,0xdc2626);ln(poG,[A0.clone().setY(.015),V(A0.x+1.6,.015,A0.z)],0x94a3b8,1);
+ lab(poG,'150°','#dc2626',0,100,1).position.set(A0.x+1.2*Math.cos(5*Math.PI/12),.015,A0.z+1.2*Math.sin(5*Math.PI/12))}
+/* prisma */
+const hf=new T.Group();hf.position.copy(A0);hf.quaternion.copy(qf);sc.add(hf);
+const pr=new T.Group();hf.add(pr);
+FC.forEach(f=>fan(pr,f.map(i=>loc[i]),0x60a5fa,.22));EG.forEach(([a,b])=>ln(pr,[loc[a],loc[b]],0x0b3d91));
+const bar=new T.Mesh(new T.CylinderGeometry(.05,.05,L,10),new T.MeshBasicMaterial({color:0xf97316}));bar.rotation.x=Math.PI/2;bar.position.set(0,0,L/2);hf.add(bar);
+loc.forEach((v,i)=>lab(pr,i<6?NM[i]:'GHIJKL'[i-6],BL,0,99).position.copy(v));
+/* piano ausiliario alpha */
+const aG=new T.Group();aG.position.copy(Q0);aG.quaternion.copy(qf);poG.add(aG);
+const aR=new T.Group();aG.add(aR);
+const aP=quad(aR,[V(T2,0,-.015),V(TM,0,-.015),V(TM,HA,-.015),V(T2,HA,-.015)],0xfacc15,.3,false);
+ln(aR,[V(T2,0,-.02),V(TM,0,-.02),V(TM,HA,-.02),V(T2,HA,-.02),V(T2,0,-.02)],0xeab308);
+ln(aR,[V(T2,0,-.025),V(TM,0,-.025)],0xf97316);ln(aR,[V(T2,0,-.026),V(T2,HA,-.026)],0xb45309);
+const tr=new T.Group();pvG.add(tr);
+ln(tr,[V(F0.x,0,.02),V(F0.x,HA,.02)],0xb45309);
+ln(poG,[Q0.clone().addScaledVector(N,T2).setY(.02),Q0.clone().addScaledVector(N,TM).setY(.02)],0xf97316);
+lab(pvG,'t₂α','#b45309',20,100,1).position.set(F0.x+.1,HA+.2,0);
+lab(poG,'t₁α','#c2410c',20,100,1).position.copy(Q0.clone().addScaledVector(N,TM*.7).setY(.02));
+lab(aR,'α','#a16207',20,59,1).position.set(TM*.6,HA*.9,0);
+lab(aR,'(t₂α)','#b45309',60,100,1).position.set(T2,HA*.55,0);
+const pairs=[[0,'(A)≡(B)'],[5,'(F)≡(C)'],[4,'(E)≡(D)'],[6,'(G)≡(H)'],[11,'(L)≡(I)'],[10,'(K)≡(J)']];
+const lfl=pairs.map(([i,t])=>[i,lab(aR,t,'#15803d',34,100)]);
+const lpo=[],lpv=[],lpl=[];
+for(let i=0;i<12;i++){const n=i<6?NM[i]:'GHIJKL'[i-6];lpo.push(lab(poG,n+'′',BL,65));lpv.push(lab(pvG,n+'″',BL,71.5));lpl.push(lab(plG,n+'‴',BL,78))}
+const dA=new T.Group(),dO=new T.Group(),dV=new T.Group(),dL=new T.Group(),d3=new T.Group(),dS=new T.Group();
+aR.add(dA);poG.add(dO);pvG.add(dV);sc.add(d3,dS);plG.add(dL);
+
+const views=[{g:dO,Vd:V(0,1,0),pj:(q,o)=>V(q.x,o,q.z)},{g:dV,Vd:V(0,0,1),pj:(q,o)=>V(q.x,q.y,o)},{g:dL,Vd:V(-1,0,0),pj:(q,o)=>V(-o,q.y,q.z)}];
+function view(vw,W,f){
+ const c=W.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(1/12);
+ const vis=FC.map(fc=>{const q=fc.map(i=>W[i]),n=q[1].clone().sub(q[0]).cross(q[2].clone().sub(q[0])).normalize(),m=q.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(1/q.length);if(n.dot(m.sub(c))<0)n.negate();return n.dot(vw.Vd)});
+ FC.forEach((fc,k)=>{if(vis[k]>1e-3)fan(vw.g,fc.map(i=>vw.pj(W[i],.02)),new T.Color().setHSL(.6,.75,.8-.32*vis[k]),.8*f)});
+ if(f>.05)EG.forEach(([a,b],e)=>ln(vw.g,[vw.pj(W[a],.03),vw.pj(W[b],.03)],0x0b2a6b,!EF[e].some(k=>vis[k]>1e-3)));
+}
+
+/* ---------- aggiornamento per avanzamento p (0-100) ---------- */
+function upd(){
+ const s=i=>cl((p-20*i)/20),a1=ez(s(0)),a2=s(1),a3=ez(s(2)),a4=s(3),a5=ez(s(4)),al=cl(a2*4);
+ pr.rotation.z=a1*Math.PI/4;aR.rotation.x=a3*Math.PI/2;poG.rotation.x=a5*Math.PI/2;plG.rotation.y=a5*Math.PI/2;
+ hf.visible=d3.visible=vP&&a5<.98;aG.visible=tr.visible=al>0;aP.material.opacity=.3*al;
+ sc.updateMatrixWorld(true);
+ [dA,dO,dV,dL,d3,dS].forEach(clr);
+ const W=loc.map(v=>pr.localToWorld(v.clone()));
+ const tau=W.map(v=>v.clone().sub(Q0).dot(N)),FL=W.map((v,i)=>Q0.clone().addScaledVector(N,tau[i]).addScaledVector(U,v.y)),AL=W.map((v,i)=>V(tau[i],v.y,-.03));
+ if(showR&&a2>0&&a3<.01)W.forEach(v=>sg(d3,v,v.clone().addScaledVector(U,-v.clone().sub(Q0).dot(U)),cl(a2*2),0xd97706,1));
+ if(a2>.4){EG.forEach(([a,b])=>ln(dA,[AL[a],AL[b]],0x16a34a));FC.slice(2).forEach(f=>fan(dA,f.map(i=>AL[i]),0x22c55e,.2))}
+ lfl.forEach(([i,o])=>o.position.copy(AL[i]));
+ W.forEach((v,i)=>{lpo[i].position.set(v.x,.02,v.z);lpv[i].position.set(v.x,v.y,.02);lpl[i].position.set(-.02,v.y,v.z)});
+ if(a4>0){
+  const ph=j=>cl(a4*3-j),k1=j=>cl(ph(j)*3),k2=j=>cl((ph(j)-.3)*2),f=j=>cl((ph(j)-.7)*3.3),GR=0x16a34a,GY=0x94a3b8;
+  W.forEach((v,i)=>{
+   if(showR){sg(d3,v,V(v.x,0,v.z),k1(0),GY,1);sg(d3,v,V(v.x,v.y,0),k1(1),GY,1);sg(d3,v,V(0,v.y,v.z),k1(2),GY,1)}
+   if(showC){const po=V(v.x,.01,v.z);
+    sg(dO,FL[i],po,k2(0),GR,1);sg(dO,G[i%6].clone().setY(.01),po,k2(0),GY,1);
+    sg(dO,FL[i],F0.clone().addScaledVector(U,v.y),k2(0),GR,1);
+    sg(dO,po,V(v.x,.01,0),k2(1),GY,1);sg(dO,po,V(0,.01,v.z),k2(2),GY,1);
+    sg(dV,V(v.x,0,.01),V(v.x,v.y,.01),k2(1),GY,1);sg(dV,V(F0.x,v.y,.01),V(v.x,v.y,.01),k2(1),GY,1);sg(dV,V(v.x,v.y,.01),V(0,v.y,.01),k2(2),GY,1);
+    sg(dL,V(-.01,v.y,0),V(-.01,v.y,v.z),k2(2),GY,1);sg(dL,V(-.01,0,v.z),V(-.01,v.y,v.z),k2(2),GY,1)}
+  });
+  views.forEach((vw,j)=>{if(f(j)>0)view(vw,W,f(j))});
+ }
+ if(a5>.98&&showC)W.forEach(v=>{
+  const r=v.z,pts=[];for(let j=0;j<=16;j++){const a=-Math.PI/2+j/16*Math.PI/2;pts.push(V(r*Math.cos(a),r*Math.sin(a),.03))}ln(dS,pts,0x94a3b8,1);
+  const q=[];for(let j=0;j<=16;j++){const a=(210-120*j/16)*Math.PI/180;q.push(V(F0.x+v.y*Math.cos(a),v.y*Math.sin(a),.03))}ln(dS,q,0x16a34a,1)});
+}
+
+/* ---------- interfaccia ---------- */
+const TX=[
+['Passo 1 – Rotazione di 45°','Il prisma ruota di 45° attorno allo spigolo AB (arancione). La base ABCDEF, prima appoggiata su PO, si solleva. La sagoma tratteggiata è la posizione iniziale, con gli assi di simmetria dell\'esagono.'],
+['Passo 2 – Piano ausiliario α e proiezione','α è perpendicolare a PO e ad AB (t₁α ⟂ AB). Proiettando su α, gli spigoli paralleli ad AB si sovrappongono a due a due: (A)≡(B), (F)≡(C), (E)≡(D) e, per la base superiore, (G)≡(H), (L)≡(I), (K)≡(J). La figura verde è in vera grandezza.'],
+['Passo 3 – Ribaltamento di α su PO','α ruota di 90° attorno a t₁α, verso sinistra, fino a sovrapporsi a PO. t₂α diventa (t₂α), perpendicolare a t₁α, e porta con sé la proiezione verde.'],
+['Passo 4 – Proiezioni su PO, PV, PL','Le perpendicolari a t₁α dal ribaltamento si incrociano con le parallele a t₁α dai vertici della base iniziale: si ottiene A′…L′. Richiami verticali e orizzontali portano le proiezioni su PV e PL.'],
+['Passo 5 – Apertura dei piani','PO ruota di 90° verso il basso attorno a LT, PL verso destra attorno all\'asse Y. Gli archi di compasso riportano (t₂α) su t₂α e le distanze da PO a PL. Resta il foglio tecnico.']];
+const sb=$('sb');
+TX.forEach((t,i)=>{const b=document.createElement('button');b.className='b';b.textContent='Passo '+(i+1);b.title=t[0];b.onclick=()=>{tgt=Math.min(100,(i+1)*20)};sb.appendChild(b)});
+const sq=document.createElement('button');sq.className='b';sq.textContent='Play Sequenza (1→5)';sq.onclick=()=>{p=0;tgt=100;dirty=true};sb.appendChild(sq);
+const TS=['Fase 4a – su PO: le perpendicolari a t₁α dal ribaltamento incrociano le parallele a t₁α dai vertici della base iniziale e danno la proiezione A′…L′.','Fase 4b – su PV: i richiami verticali dai vertici su PO arrivano alla LT e salgono su PV, incrociando le quote riportate da t₂α.','Fase 4c – su PL: dai vertici su PV le linee orizzontali arrivano all\'asse Y; gli aggetti da PO danno le verticali che formano la proiezione su PL.'];
+['4a · PO','4b · PV','4c · PL'].forEach((n,k)=>{const b=document.createElement('button');b.className='b';b.textContent=n;b.onclick=()=>{tgt=60+(k+1)*20/3};$('ss').appendChild(b)});
+/* ---- lettura ad alta voce (Web Speech API) ---- */
+const SY=window.speechSynthesis;let itV=[],spk=false,spKey='',spTxt='';
+function speechText(s){return s
+ .replace(/\(t₂α\)/g,'t due alfa ribaltata').replace(/t₁α/g,'t uno alfa').replace(/t₂α/g,'t due alfa')
+ .replace(/\(([A-L])\)\s*≡\s*\(([A-L])\)/g,'$1 coincide con $2')
+ .replace(/([A-L])′…([A-L])′/g,'da $1 primo a $2 primo')
+ .replace(/⟂/g,' perpendicolare a ').replace(/≡/g,' coincide con ')
+ .replace(/₁/g,' uno').replace(/′/g,' primo').replace(/″/g,' secondo').replace(/‴/g,' terzo')
+ .replace(/α/g,'alfa').replace(/°/g,' gradi').replace(/(\d)([abc])\b/g,'$1 $2')
+ .replace(/\s[–—]\s/g,'. ').replace(/…/g,' ').replace(/[()]/g,'')
+ .replace(/\b([A-Z]{2,6})\b/g,(m,x)=>x.split('').join(' '))
+ .replace(/\s+/g,' ').trim()}
+function pickVoices(){if(!SY)return;const prev=$('vs').selectedOptions[0]&&$('vs').selectedOptions[0].textContent;
+ itV=SY.getVoices().filter(v=>/^it/i.test(v.lang));
+ const scr=v=>{const n=v.name;let s=0;if(/natural|neural|online/i.test(n))s+=50;if(/premium|enhanced|migliorata|siri/i.test(n))s+=40;if(/google/i.test(n))s+=30;if(/elsa|isabella|diego|alice|luca|paola|federica|emma|silvia/i.test(n))s+=10;if(!v.localService)s+=5;return s};
+ itV.sort((a,b)=>scr(b)-scr(a));const sel=$('vs');sel.innerHTML='';
+ if(!itV.length){const o=document.createElement('option');o.textContent='Voce predefinita';o.value='-1';sel.appendChild(o)}
+ itV.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v.name;sel.appendChild(o)});
+ const k=itV.findIndex(v=>v.name===prev);if(k>=0)sel.value=k}
+function stopSpeak(){spk=false;if(SY)SY.cancel();$('vo').textContent='🔊 Leggi ad alta voce';$('vo').classList.remove('on')}
+function speakNow(){const parts=spTxt.match(/[^.:;]+[.:;]?/g)||[];if(!parts.length)return;SY.cancel();spk=true;$('vo').textContent='⏹ Ferma la lettura';$('vo').classList.add('on');
+ parts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t.trim());u.lang='it-IT';const v=itV[+$('vs').value];if(v){u.voice=v;u.lang=v.lang}u.rate=+$('vv').value;u.pitch=1;
+  if(i===parts.length-1)u.onend=u.onerror=()=>{if(spk)stopSpeak()};SY.speak(u)})}
+if(SY){pickVoices();if(SY.addEventListener)SY.addEventListener('voiceschanged',pickVoices);else SY.onvoiceschanged=pickVoices;$('vo').onclick=()=>spk?stopSpeak():speakNow();$('vs').onchange=$('vv').onchange=()=>{if(spk)speakNow()}}
+else{$('vo').disabled=true;$('vo').title='Lettura vocale non supportata da questo browser';$('vs').style.display=$('vv').style.display='none'}
+function ui(){
+ const cs=Math.min(4,Math.floor(p/20));$('sl').value=p;$('pc').textContent=Math.round(p)+'%';$('pp').textContent=tgt!==null?'⏸':'▶';
+ [...sb.children].forEach((b,i)=>b.classList.toggle('on',i===cs));
+ const sub=cs===3?Math.min(2,Math.floor((p-60)/(20/3))):-1;[...$('ss').children].forEach((b,i)=>b.classList.toggle('on',i===sub));
+ $('tx').innerHTML='<b>'+TX[cs][0]+'</b><br>'+TX[cs][1]+(sub>=0?'<br><i>'+TS[sub]+'</i>':'');$('vr').style.display=cs>=3?'block':'none';
+ const sk=cs+'/'+sub;spTxt=speechText(TX[cs][0]+'. '+TX[cs][1]+(sub>=0?' '+TS[sub]:''));if(sk!==spKey){spKey=sk;if(spk)stopSpeak()}
+}
+$('pp').onclick=()=>{if(tgt!==null)tgt=null;else{if(p>=100)p=0;tgt=100}dirty=true};
+$('sl').oninput=e=>{tgt=null;p=+e.target.value;dirty=true};
+let hOpen=true;$('hx').onclick=()=>{hOpen=!hOpen;$('tt').style.display=$('hb').style.display=hOpen?'':'none';$('hx').textContent=hOpen?'✕':'☰'};
+$('tx2').onclick=()=>{$('tb').style.display='none';$('tg').style.display='block'};
+$('tg').onclick=()=>{$('tb').style.display='';$('tg').style.display='none'};
+function mode(pan){ct.mouseButtons.LEFT=pan?T.MOUSE.PAN:T.MOUSE.ROTATE;ct.touches.ONE=pan?T.TOUCH.PAN:T.TOUCH.ROTATE;$('mP').classList.toggle('on',pan);$('mR').classList.toggle('on',!pan)}
+$('mR').onclick=()=>mode(false);$('mP').onclick=()=>mode(true);
+$('pA').onclick=()=>{ortho=!ortho;$('pA').classList.toggle('on',ortho);dirty=true};
+[['3D',[-15,11,21],[-4,2.5,3]],['PO',[-5,26,4.7],[-5,0,4.5]],['PV',[-5,4.5,24],[-5,4.5,0]],['PL',[-24,4.5,4.5],[0,4.5,4.5]],['Foglio 2D',[-.5,0,34],[-.5,0,0]]].forEach(([n,c,t])=>{
+ const b=document.createElement('button');b.className='b';b.textContent=n;b.onclick=()=>{fl={t:0,p0:cam.position.clone(),p1:V(...c),t0:ct.target.clone(),t1:V(...t)}};$('pr').appendChild(b)});
+function zoom(f){const o=cam.position.clone().sub(ct.target),d=Math.min(90,Math.max(3,o.length()*f));fl={t:0,p0:cam.position.clone(),p1:ct.target.clone().addScaledVector(o.normalize(),d),t0:ct.target.clone(),t1:ct.target.clone()}}
+let vP=true;
+[['vO',poG],['vV',pvG],['vL',plG]].forEach(([id,g])=>$(id).onclick=()=>{g.visible=!g.visible;$(id).classList.toggle('on',g.visible)});
+$('vP').onclick=()=>{vP=!vP;$('vP').classList.toggle('on',vP);dirty=true};
+$('zI').onclick=()=>zoom(.75);$('zO').onclick=()=>zoom(1.33);
+const tog=(id,f)=>$(id).onclick=()=>{const on=f();$(id).classList.toggle('on',on);dirty=true};
+tog('kR',()=>showR=!showR);tog('kC',()=>showC=!showC);tog('kL',()=>showL=!showL);
+
+const tv=V(0,0,0);
+const vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+function labels(){labs.forEach(l=>{const on=p>=l.s&&p<=l.e&&(l.k||showL)&&vis(l.o);if(!on){l.el.style.display='none';return}
+ l.o.getWorldPosition(tv);tv.project(ortho?oc:cam);if(tv.z>1){l.el.style.display='none';return}
+ l.el.style.display='';l.el.style.transform='translate('+((tv.x+1)/2*innerWidth)+'px,'+((1-tv.y)/2*innerHeight)+'px) translate(-50%,-120%)'})}
+let last=performance.now();
+function loop(t){
+ const dt=Math.min(.1,(t-last)/1000);last=t;
+ if(tgt!==null){const d=tgt-p,m=dt*100/40;if(Math.abs(d)<=m){p=tgt;tgt=null}else p+=Math.sign(d)*m;dirty=true}
+ if(fl){fl.t=Math.min(1,fl.t+dt/.9);const k=ez(fl.t);cam.position.lerpVectors(fl.p0,fl.p1,k);ct.target.lerpVectors(fl.t0,fl.t1,k);if(fl.t>=1)fl=null}
+ if(dirty){upd();ui();dirty=false}
+ ct.update();
+ if(ortho){const h=cam.position.distanceTo(ct.target)*Math.tan(cam.fov*Math.PI/360);oc.position.copy(cam.position);oc.quaternion.copy(cam.quaternion);oc.top=h;oc.bottom=-h;oc.right=h*cam.aspect;oc.left=-oc.right;oc.updateProjectionMatrix();oc.updateMatrixWorld();rd.render(sc,oc)}else rd.render(sc,cam);
+ labels();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body></html>
